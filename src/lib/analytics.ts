@@ -262,7 +262,7 @@ export function computeYoYMonthlySeries(receipts: Receipt[]): YoYSeriesResult {
 export function computeTopItems(
   receipts: Receipt[],
   options?: { useNetPrice?: boolean; limit?: number }
-): { bySpend: TopItemRow[]; byFrequency: TopItemRow[] } {
+): { bySpend: TopItemRow[]; byFrequency: TopItemRow[]; all: TopItemRow[] } {
   const useNetPrice = options?.useNetPrice ?? true;
   const limit = options?.limit ?? 12;
 
@@ -297,21 +297,24 @@ export function computeTopItems(
           totalNetSpendCents: 0,
           tripIds: new Set<string>(),
           totalUnits: 0,
-          lastPurchasedDate: r.transactionDate,
+          lastPurchasedDate: item.unit > 0 ? r.transactionDate.slice(0, 10) : "",
         };
         map.set(key, acc);
       }
 
+      const dateYmd = r.transactionDate.slice(0, 10);
       acc.totalShelfSpendCents += item.amountCents;
       acc.totalSavingsCents += item.linkedSavingsCents;
       acc.totalNetSpendCents += item.netAmountCents;
       acc.totalUnits += item.unit;
       if (item.unit > 0) {
         acc.tripIds.add(r.id);
-      }
-      if (r.transactionDate > acc.lastPurchasedDate) {
-        acc.lastPurchasedDate = r.transactionDate;
-        acc.description = item.itemDescription01 || acc.description;
+        if (!acc.lastPurchasedDate || dateYmd > acc.lastPurchasedDate) {
+          acc.lastPurchasedDate = dateYmd;
+          acc.description = item.itemDescription01 || acc.description;
+        }
+      } else if (!acc.lastPurchasedDate) {
+        acc.lastPurchasedDate = dateYmd;
       }
     }
   }
@@ -337,5 +340,7 @@ export function computeTopItems(
     .sort((a, b) => b.tripCount - a.tripCount || b.totalUnits - a.totalUnits)
     .slice(0, limit);
 
-  return { bySpend, byFrequency };
+  const all = rows.filter((r) => r.tripCount > 0 && r.totalUnits > 0);
+
+  return { bySpend, byFrequency, all };
 }
