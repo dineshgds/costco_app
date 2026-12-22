@@ -1,0 +1,13 @@
+# Real receipt exports contain personal data — never commit
+sample/
+*.costco.json
+costco-*.json
+
+# Local planning docs (kept locally, not tracked)
+REQUIREMENTS.md
+RESOURCES.md
+
+node_modules/
+dist/
+coverage/
+.DS_Store
