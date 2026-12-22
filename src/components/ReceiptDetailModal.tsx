@@ -3,6 +3,7 @@ import { Check, Copy, X } from "lucide-react";
 import type { Receipt } from "../types/receipt";
 import { formatCents } from "../lib/money";
 import { formatReceiptAsText } from "../lib/receiptText";
+import { ReceiptBarcode } from "./ReceiptBarcode";
 
 interface ReceiptDetailModalProps {
   receipt: Receipt;
@@ -257,11 +258,12 @@ export function ReceiptDetailModal({
           )}
 
           {/* Barcode footer */}
-          <div className="pt-4 text-center text-[11px] text-slate-500 dark:text-slate-400 space-y-1">
+          <div className="pt-4 text-center text-[11px] text-slate-500 dark:text-slate-400 space-y-2">
             <div>Items (net merchandise units): {receipt.merchandiseUnitCount}</div>
-            <div className="tracking-widest break-all">
-              {receipt.transactionBarcode}
-            </div>
+            <ReceiptBarcode
+              value={receipt.transactionBarcode}
+              subtitle={`${receipt.warehouseShortName} · ${receipt.transactionDate}`}
+            />
           </div>
         </div>
       </div>
