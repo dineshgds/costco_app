@@ -13,11 +13,14 @@ describe("bookmarklet & compression codec", () => {
     const url = buildBookmarkletUrl("https://dineshgds.github.io/costco_app/");
     expect(url.startsWith("javascript:")).toBe(true);
     const code = decodeURIComponent(url.slice("javascript:".length));
+    expect(code.startsWith("void(")).toBe(true);
     expect(() => new Function(code)).not.toThrow();
+    expect(code).not.toMatch(/[^\x00-\x7F]/); // pure ASCII
     expect(code).not.toMatch(/membershipNumber|displayAccountNumber/);
     expect(code).toContain("https://dineshgds.github.io/costco_app/");
     expect(code).toContain("window.open");
     expect(code).toContain('"_blank"');
+    expect(code).not.toMatch(/window\.open\([^)]*noopener/); // noopener feature forces window.open to return null
     expect(code).not.toContain("window.location.href");
     expect(code).toContain("maxYears");
     expect(code).toContain("emptyStreak");

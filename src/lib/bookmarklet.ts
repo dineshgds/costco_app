@@ -48,7 +48,7 @@ export function buildBookmarkletSource(targetUrl: string): string {
     const boxId = "__costco_sync_overlay__";
     function showBox(
       title: string,
-      body: string,
+      body: string | string[],
       actions?: Array<{
         label: string;
         onClick?: () => void;
@@ -61,10 +61,10 @@ export function buildBookmarkletSource(targetUrl: string): string {
         el = document.createElement("div");
         el.id = boxId;
         el.style.cssText =
-          "position:fixed;left:12px;right:12px;bottom:12px;z-index:2147483647;" +
-          "background:#0f172a;color:#f8fafc;padding:14px 16px;border-radius:12px;" +
-          "font:14px/1.45 -apple-system,BlinkMacSystemFont,sans-serif;" +
-          "box-shadow:0 12px 30px rgba(0,0,0,0.45);max-height:70vh;overflow:auto;";
+          "position:fixed;top:12px;left:12px;right:12px;z-index:2147483647;" +
+          "background:#0f172a;color:#f8fafc;padding:12px 14px;border-radius:12px;" +
+          "font:14px/1.4 -apple-system,sans-serif;" +
+          "box-shadow:0 12px 30px rgba(0,0,0,.45);max-height:70vh;overflow:auto;";
         document.body.appendChild(el);
       }
       el.innerHTML = "";
@@ -72,12 +72,15 @@ export function buildBookmarkletSource(targetUrl: string): string {
       h.style.cssText = "font-weight:700;margin-bottom:6px;font-size:15px;";
       h.textContent = title;
       el.appendChild(h);
-      const p = document.createElement("div");
-      p.style.cssText = "white-space:pre-wrap;word-break:break-word;margin-bottom:10px;";
-      p.textContent = body;
-      el.appendChild(p);
+      const lines = Array.isArray(body) ? body : [body];
+      lines.forEach(function (line) {
+        const p = document.createElement("div");
+        p.style.cssText = "word-break:break-word;margin-bottom:6px;";
+        p.textContent = line;
+        el?.appendChild(p);
+      });
       const row = document.createElement("div");
-      row.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;";
+      row.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;";
       (actions || []).forEach(function (a) {
         if (a.href) {
           const link = document.createElement("a");
@@ -88,7 +91,7 @@ export function buildBookmarkletSource(targetUrl: string): string {
           link.style.cssText =
             "display:inline-block;text-decoration:none;padding:9px 14px;border-radius:8px;" +
             (a.primary
-              ? "border:1px solid #0060a9;background:#0060a9;color:#ffffff;"
+              ? "border:1px solid #0060a9;background:#0060a9;color:#fff;"
               : "border:1px solid #334155;background:#1e293b;color:#f8fafc;") +
             "font-weight:600;cursor:pointer;";
           row.appendChild(link);
@@ -99,7 +102,7 @@ export function buildBookmarkletSource(targetUrl: string): string {
           b.style.cssText =
             "padding:8px 12px;border-radius:8px;" +
             (a.primary
-              ? "border:1px solid #0060a9;background:#0060a9;color:#ffffff;"
+              ? "border:1px solid #0060a9;background:#0060a9;color:#fff;"
               : "border:1px solid #334155;background:#1e293b;color:#f8fafc;") +
             "font-weight:600;cursor:pointer;";
           if (a.onClick) b.onclick = a.onClick;
@@ -158,6 +161,7 @@ export function buildBookmarkletSource(targetUrl: string): string {
     }
 
     try {
+      showBox("Costco Sync", "Starting sync...");
       const idToken = localStorage.getItem("idToken");
       const clientID = localStorage.getItem("clientID");
       if (!idToken || !clientID) {
@@ -165,14 +169,11 @@ export function buildBookmarkletSource(targetUrl: string): string {
         if (!idToken) missing.push("idToken");
         if (!clientID) missing.push("clientID");
         const keys = findKeyNames();
-        showBox(
-          "Costco Sync — Not Signed In",
-          "Missing localStorage keys: " +
-            missing.join(", ") +
-            ".\nMake sure you are signed in on costco.com." +
-            "\nMatching key names found: " +
-            (keys.length ? keys.join(", ") : "(none)")
-        );
+        showBox("Costco Sync - Not Signed In", [
+          "Missing localStorage keys: " + missing.join(", ") + ".",
+          "Make sure you are signed in on costco.com.",
+          "Matching key names found: " + (keys.length ? keys.join(", ") : "(none)"),
+        ]);
         return;
       }
 
@@ -203,7 +204,7 @@ export function buildBookmarkletSource(targetUrl: string): string {
           "Costco Sync",
           "Fetching " +
             fmtDate(start) +
-            " – " +
+            " to " +
             fmtDate(end) +
             " (" +
             allReceipts.length +
@@ -305,7 +306,7 @@ export function buildBookmarkletSource(targetUrl: string): string {
 
       if (typeof CompressionStream === "undefined") {
         showBox(
-          "Costco Sync — Compression Unavailable",
+          "Costco Sync - Compression Unavailable",
           "Fetched " +
             allReceipts.length +
             " receipts. Use Download or Copy below.",
@@ -324,21 +325,26 @@ export function buildBookmarkletSource(targetUrl: string): string {
         const fullUrl = DEST + "#import=" + encoded;
         const openActions = [
           {
-            label: "Open Costco Explorer ↗",
+            label: "Open Costco Explorer ->",
             href: fullUrl,
             primary: true,
           },
           ...fallbackActions(encoded),
         ];
-        const opened = window.open(fullUrl, "_blank", "noopener");
+        const opened = window.open(fullUrl, "_blank");
         if (opened) {
+          try {
+            opened.opener = null;
+          } catch {
+            // ignore cross-origin opener assignment restrictions
+          }
           showBox(
             "Costco Sync",
             "Fetched " +
               allReceipts.length +
               " receipts (" +
               Math.round(encoded.length / 1024) +
-              " KB compressed). Opened in a new tab (this Costco tab stays open).",
+              " KB). Opened in a new tab!",
             openActions
           );
         } else {
@@ -348,13 +354,13 @@ export function buildBookmarkletSource(targetUrl: string): string {
               allReceipts.length +
               " receipts (" +
               Math.round(encoded.length / 1024) +
-              " KB compressed). Tap below to open in a new tab (leaves costco.com open):",
+              " KB). Tap Open below (leaves costco.com open):",
             openActions
           );
         }
       } else {
         showBox(
-          "Costco Sync — Too Large for URL",
+          "Costco Sync - Too Large for URL",
           "Fetched " +
             allReceipts.length +
             " receipts (" +
@@ -364,18 +370,18 @@ export function buildBookmarkletSource(targetUrl: string): string {
         );
       }
     } catch (err) {
-      showBox("Costco Sync — Error", err instanceof Error ? err.message : String(err));
+      showBox("Costco Sync - Error", err instanceof Error ? err.message : String(err));
     }
   };
 
   return (
-    "(" +
+    "void((" +
     fn.toString() +
     ")(" +
     JSON.stringify(targetUrl) +
     "," +
     String(MAX_FRAGMENT_CHARS) +
-    ")"
+    "))"
   );
 }
 

@@ -169,6 +169,14 @@ export function ImportDataView({
           )}
         </button>
 
+        <div className="rounded-xl bg-amber-50 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-800/60 px-3.5 py-2.5 text-xs sm:text-sm text-amber-900 dark:text-amber-200">
+          <strong>Android Chrome tip:</strong> Tapping the bookmark from the{" "}
+          <strong>Bookmarks menu</strong> does nothing. Stay on{" "}
+          <code>costco.com</code>, tap the <strong>address bar</strong>, type{" "}
+          <code>Costco Sync</code>, and tap the suggestion with the{" "}
+          <strong>star icon</strong>.
+        </div>
+
         <ol className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 list-decimal pl-5 space-y-1">
           <li>Tap <strong>Copy Bookmarklet</strong> above.</li>
           <li>Bookmark this page (⋮ → ★), then edit the bookmark.</li>
