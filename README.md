@@ -15,6 +15,14 @@ All receipt parsing, storage (IndexedDB via Dexie.js), searching, and analytics 
 - **Receipt List & Digital Viewer (`FR-05`, `FR-06`):** Multi-faceted global filters, sorting, pagination, responsive desktop table / mobile cards, Costco-style receipt detail modal with matched-line highlight, and plain-text copy.
 - **Spending Dashboard (`FR-08`, `FR-09`, `FR-10`):** Integer-cent KPI cards, interactive Monthly (click-to-drill-down), Yearly, and Year-over-Year Recharts visualizations, and Top Items leaderboards (Spend vs. Frequency, Net vs. Shelf).
 
+## Companion Browser Extension
+
+For true one-click syncing (no bookmark editing) on **Chrome, Edge, Firefox Desktop, and Firefox for Android**, see [`extension/README.md`](./extension/README.md).
+
+```bash
+npm run zip:extension   # Package store-ready costco-explorer-extension.zip
+```
+
 ## Local Development
 
 ```bash

@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Costco Receipt Explorer Sync</title>
+    <link rel="stylesheet" href="popup.css" />
+  </head>
+  <body>
+    <main class="card">
+      <header class="header">
+        <img
+          src="icons/icon48.png"
+          alt=""
+          class="logo"
+          width="36"
+          height="36"
+        />
+        <div class="title-group">
+          <h1 class="title">Costco Receipt Sync</h1>
+          <p class="subtitle">Local Explorer Import</p>
+        </div>
+      </header>
+
+      <section id="content" class="content">
+        <p id="message" class="message">Checking active tab…</p>
+
+        <div id="status" class="status" role="status" aria-live="polite" hidden>
+          <span id="spinner" class="spinner" aria-hidden="true" hidden></span>
+          <span id="status-text"></span>
+        </div>
+
+        <div class="actions">
+          <button id="primary-btn" class="btn btn-primary" type="button" hidden></button>
+          <button id="backup-btn" class="btn btn-secondary" type="button" hidden>
+            Save Backup File
+          </button>
+        </div>
+      </section>
+
+      <footer id="privacy-note" class="privacy-note">
+        Runs 100% locally — your receipts go straight to your browser.
+      </footer>
+    </main>
+
+    <script type="module" src="popup.js"></script>
+  </body>
+</html>

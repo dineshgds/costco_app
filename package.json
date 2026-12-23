@@ -8,7 +8,8 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "test": "vitest run",
-    "test:watch": "vitest"
+    "test:watch": "vitest",
+    "zip:extension": "cd extension && zip -r ../costco-explorer-extension.zip manifest.json popup.html popup.css popup.js syncCore.js icons"
   },
   "dependencies": {
     "dexie": "^4.0.11",
