@@ -120,7 +120,7 @@ export function ImportDataView({
     }
   };
 
-  const bmSizeKb = (bookmarkletUrl.length / 1024).toFixed(1);
+  const bmCharCount = bookmarkletUrl.length.toLocaleString("en-US");
 
   return (
     <div className="space-y-4 sm:space-y-5 max-w-3xl">
@@ -183,7 +183,7 @@ export function ImportDataView({
               </>
             ) : (
               <>
-                <Copy className="h-4 w-4" /> Copy Bookmarklet ({bmSizeKb} KB)
+                <Copy className="h-4 w-4" /> Copy Bookmarklet ({bmCharCount} chars)
               </>
             )}
           </button>
