@@ -36,8 +36,11 @@ export function ImportDataView({
   const [pasteText, setPasteText] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [copiedBm, setCopiedBm] = useState(false);
+  const [copiedTestBm, setCopiedTestBm] = useState(false);
   const [confirmClear, setConfirmClear] = useState(false);
   const [busy, setBusy] = useState(false);
+
+  const testBookmarkletUrl = "javascript:alert('OK')";
 
   const targetUrl = useMemo(() => {
     if (typeof window === "undefined") return "https://dineshgds.github.io/costco_app/";
@@ -74,11 +77,11 @@ export function ImportDataView({
     }
   };
 
-  const handleCopyBookmarklet = async () => {
+  const copyText = async (text: string): Promise<boolean> => {
     let ok = false;
     if (navigator.clipboard?.writeText) {
       try {
-        await navigator.clipboard.writeText(bookmarkletUrl);
+        await navigator.clipboard.writeText(text);
         ok = true;
       } catch {
         ok = false;
@@ -86,7 +89,7 @@ export function ImportDataView({
     }
     if (!ok) {
       const ta = document.createElement("textarea");
-      ta.value = bookmarkletUrl;
+      ta.value = text;
       ta.style.position = "fixed";
       ta.style.opacity = "0";
       document.body.appendChild(ta);
@@ -98,11 +101,26 @@ export function ImportDataView({
       }
       ta.remove();
     }
+    return ok;
+  };
+
+  const handleCopyBookmarklet = async () => {
+    const ok = await copyText(bookmarkletUrl);
     if (ok) {
       setCopiedBm(true);
       window.setTimeout(() => setCopiedBm(false), 2500);
     }
   };
+
+  const handleCopyTestBookmarklet = async () => {
+    const ok = await copyText(testBookmarkletUrl);
+    if (ok) {
+      setCopiedTestBm(true);
+      window.setTimeout(() => setCopiedTestBm(false), 2500);
+    }
+  };
+
+  const bmSizeKb = (bookmarkletUrl.length / 1024).toFixed(1);
 
   return (
     <div className="space-y-4 sm:space-y-5 max-w-3xl">
@@ -153,39 +171,91 @@ export function ImportDataView({
           </p>
         </div>
 
-        <button
-          type="button"
-          onClick={() => void handleCopyBookmarklet()}
-          className="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-11 px-4 rounded-xl bg-[#0060a9] hover:bg-[#004e8a] text-white text-sm font-semibold transition-colors"
-        >
-          {copiedBm ? (
-            <>
-              <Check className="h-4 w-4" /> Copied! Paste into Bookmark URL
-            </>
-          ) : (
-            <>
-              <Copy className="h-4 w-4" /> Copy Bookmarklet
-            </>
-          )}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => void handleCopyBookmarklet()}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 h-11 px-4 rounded-xl bg-[#0060a9] hover:bg-[#004e8a] text-white text-sm font-semibold transition-colors"
+          >
+            {copiedBm ? (
+              <>
+                <Check className="h-4 w-4" /> Copied! Paste into Bookmark URL
+              </>
+            ) : (
+              <>
+                <Copy className="h-4 w-4" /> Copy Bookmarklet ({bmSizeKb} KB)
+              </>
+            )}
+          </button>
 
-        <div className="rounded-xl bg-amber-50 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-800/60 px-3.5 py-2.5 text-xs sm:text-sm text-amber-900 dark:text-amber-200">
-          <strong>Android Chrome tip:</strong> Tapping the bookmark from the{" "}
-          <strong>Bookmarks menu</strong> does nothing. Stay on{" "}
-          <code>costco.com</code>, tap the <strong>address bar</strong>, type{" "}
-          <code>Costco Sync</code>, and tap the suggestion with the{" "}
-          <strong>star icon</strong>.
+          <a
+            href={bookmarkletUrl}
+            onClick={(e) => e.preventDefault()}
+            title="Drag this button onto your Chrome bookmarks bar"
+            className="hidden sm:inline-flex items-center justify-center gap-2 h-11 px-4 rounded-xl border border-dashed border-[#0060a9] text-[#0060a9] dark:text-sky-400 dark:border-sky-400 text-sm font-semibold hover:bg-sky-50 dark:hover:bg-sky-950/30 cursor-grab active:cursor-grabbing"
+          >
+            Costco Sync (Drag to Bar)
+          </a>
+        </div>
+
+        <div className="rounded-xl bg-amber-50 dark:bg-amber-950/35 border border-amber-200 dark:border-amber-800/60 px-3.5 py-2.5 text-xs sm:text-sm text-amber-900 dark:text-amber-200 space-y-1">
+          <div>
+            <strong>Best way for Android Chrome:</strong> Drag{" "}
+            <strong>Costco Sync</strong> onto your <strong>Desktop Chrome</strong>{" "}
+            bookmarks bar — Chrome Sync copies the full untruncated bookmark to
+            your phone (pasting long URLs on Android can cut off the end).
+          </div>
+          <div>
+            <strong>Running on Android:</strong> Stay on <code>costco.com</code>,
+            tap the <strong>address bar</strong>, type <code>Costco Sync</code>,
+            and tap the suggestion with the <strong>star icon</strong> (tapping
+            it from the Bookmarks menu does nothing).
+          </div>
         </div>
 
         <ol className="text-xs sm:text-sm text-slate-600 dark:text-slate-300 list-decimal pl-5 space-y-1">
-          <li>Tap <strong>Copy Bookmarklet</strong> above.</li>
-          <li>Bookmark this page (⋮ → ★), then edit the bookmark.</li>
-          <li>Name it <code>Costco Sync</code> and replace its URL with the copied code.</li>
           <li>
-            Sign in on <strong>costco.com</strong>, tap the address bar, type{" "}
-            <code>Costco Sync</code>, and tap the bookmark suggestion.
+            On desktop, drag <strong>Costco Sync</strong> to your bookmarks bar;
+            or tap <strong>Copy Bookmarklet</strong> and paste it into a bookmark
+            URL named <code>Costco Sync</code>.
+          </li>
+          <li>
+            Sign in on <strong>costco.com</strong> and run <code>Costco Sync</code>{" "}
+            (on desktop it pre-opens a new tab right away, leaving{" "}
+            <code>costco.com</code> untouched).
           </li>
         </ol>
+
+        <details className="text-xs rounded-xl border border-slate-200 dark:border-slate-800 px-3 py-2">
+          <summary className="cursor-pointer font-medium text-slate-600 dark:text-slate-300">
+            Troubleshoot Android Chrome
+          </summary>
+          <div className="mt-2 space-y-2 text-slate-500 dark:text-slate-400">
+            <p>
+              To test in 5 seconds whether Android Chrome runs{" "}
+              <code>javascript:</code> bookmarks on <code>costco.com</code> at
+              all, save this tiny test bookmark and run it from the address bar:
+            </p>
+            <button
+              type="button"
+              onClick={() => void handleCopyTestBookmarklet()}
+              className="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-slate-200 dark:border-slate-700 text-slate-700 dark:text-slate-200 font-medium hover:bg-slate-50 dark:hover:bg-slate-800"
+            >
+              {copiedTestBm ? (
+                <>
+                  <Check className="h-3.5 w-3.5 text-emerald-600" /> Copied!
+                </>
+              ) : (
+                <>
+                  <Copy className="h-3.5 w-3.5" /> Copy 25-char Test Bookmarklet
+                </>
+              )}
+            </button>
+            <div className="font-mono text-[11px] break-all bg-slate-100 dark:bg-slate-800 rounded-md px-2 py-1.5">
+              {testBookmarkletUrl}
+            </div>
+          </div>
+        </details>
 
         <details className="text-xs">
           <summary className="cursor-pointer text-slate-500 dark:text-slate-400">

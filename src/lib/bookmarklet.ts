@@ -45,258 +45,223 @@ export async function decodeCompressedPayload(encoded: string): Promise<string> 
 
 export function buildBookmarkletSource(targetUrl: string): string {
   const fn = async function (DEST: string, MAX_LEN: number) {
-    const boxId = "__costco_sync_overlay__";
-    function showBox(
+    const id = "__cs_ov__";
+    function closeTab(t: Window | null) {
+      if (t && !t.closed) {
+        try {
+          t.close();
+        } catch {
+          // ignore
+        }
+      }
+    }
+    function box(
       title: string,
       body: string | string[],
-      actions?: Array<{
-        label: string;
-        onClick?: () => void;
-        href?: string;
-        primary?: boolean;
-      }>
+      acts?: Array<{ l: string; f?: () => void; h?: string; p?: boolean }>
     ) {
-      let el = document.getElementById(boxId);
+      let el = document.getElementById(id);
       if (!el) {
         el = document.createElement("div");
-        el.id = boxId;
+        el.id = id;
         el.style.cssText =
-          "position:fixed;top:12px;left:12px;right:12px;z-index:2147483647;" +
-          "background:#0f172a;color:#f8fafc;padding:12px 14px;border-radius:12px;" +
-          "font:14px/1.4 -apple-system,sans-serif;" +
-          "box-shadow:0 12px 30px rgba(0,0,0,.45);max-height:70vh;overflow:auto;";
+          "position:fixed;top:10px;left:10px;right:10px;z-index:2147483647;background:#0f172a;color:#f8fafc;padding:12px;border-radius:10px;font:14px/1.4 sans-serif;box-shadow:0 8px 24px #0008;max-height:70vh;overflow:auto";
         document.body.appendChild(el);
       }
       el.innerHTML = "";
       const h = document.createElement("div");
-      h.style.cssText = "font-weight:700;margin-bottom:6px;font-size:15px;";
+      h.style.cssText = "font-weight:700;margin-bottom:4px";
       h.textContent = title;
       el.appendChild(h);
-      const lines = Array.isArray(body) ? body : [body];
-      lines.forEach(function (line) {
-        const p = document.createElement("div");
-        p.style.cssText = "word-break:break-word;margin-bottom:6px;";
-        p.textContent = line;
-        el?.appendChild(p);
+      (Array.isArray(body) ? body : [body]).forEach(function (t) {
+        const d = document.createElement("div");
+        d.style.cssText = "word-break:break-word;margin-bottom:4px";
+        d.textContent = t;
+        el?.appendChild(d);
       });
-      const row = document.createElement("div");
-      row.style.cssText = "display:flex;flex-wrap:wrap;gap:8px;margin-top:6px;";
-      (actions || []).forEach(function (a) {
-        if (a.href) {
-          const link = document.createElement("a");
-          link.href = a.href;
-          link.target = "_blank";
-          link.rel = "noopener";
-          link.textContent = a.label;
-          link.style.cssText =
-            "display:inline-block;text-decoration:none;padding:9px 14px;border-radius:8px;" +
-            (a.primary
-              ? "border:1px solid #0060a9;background:#0060a9;color:#fff;"
-              : "border:1px solid #334155;background:#1e293b;color:#f8fafc;") +
-            "font-weight:600;cursor:pointer;";
-          row.appendChild(link);
+      const r = document.createElement("div");
+      r.style.cssText = "display:flex;flex-wrap:wrap;gap:6px;margin-top:6px";
+      (acts || []).forEach(function (a) {
+        const css =
+          "padding:8px 12px;border-radius:8px;font-weight:600;cursor:pointer;text-decoration:none;display:inline-block;" +
+          (a.p
+            ? "background:#0060a9;color:#fff;border:0"
+            : "background:#1e293b;color:#f8fafc;border:1px solid #334155");
+        if (a.h) {
+          const k = document.createElement("a");
+          k.href = a.h;
+          k.target = "_blank";
+          k.rel = "noopener";
+          k.textContent = a.l;
+          k.style.cssText = css;
+          r.appendChild(k);
         } else {
           const b = document.createElement("button");
           b.type = "button";
-          b.textContent = a.label;
-          b.style.cssText =
-            "padding:8px 12px;border-radius:8px;" +
-            (a.primary
-              ? "border:1px solid #0060a9;background:#0060a9;color:#fff;"
-              : "border:1px solid #334155;background:#1e293b;color:#f8fafc;") +
-            "font-weight:600;cursor:pointer;";
-          if (a.onClick) b.onclick = a.onClick;
-          row.appendChild(b);
+          b.textContent = a.l;
+          b.style.cssText = css;
+          if (a.f) b.onclick = a.f;
+          r.appendChild(b);
         }
       });
-      const close = document.createElement("button");
-      close.type = "button";
-      close.textContent = "Close";
-      close.style.cssText =
-        "padding:8px 12px;border-radius:8px;border:1px solid #334155;" +
-        "background:transparent;color:#cbd5e1;cursor:pointer;margin-left:auto;";
-      close.onclick = function () {
+      const c = document.createElement("button");
+      c.type = "button";
+      c.textContent = "Close";
+      c.style.cssText =
+        "padding:8px 10px;border-radius:8px;border:1px solid #334155;background:0;color:#cbd5e1;cursor:pointer;margin-left:auto";
+      c.onclick = function () {
         el?.remove();
       };
-      row.appendChild(close);
-      el.appendChild(row);
+      r.appendChild(c);
+      el.appendChild(r);
     }
-
-    function fmtDate(d: Date) {
-      const mm = String(d.getMonth() + 1).padStart(2, "0");
-      const dd = String(d.getDate()).padStart(2, "0");
-      return mm + "/" + dd + "/" + d.getFullYear();
+    function fmt(d: Date) {
+      return (
+        String(d.getMonth() + 1).padStart(2, "0") +
+        "/" +
+        String(d.getDate()).padStart(2, "0") +
+        "/" +
+        d.getFullYear()
+      );
     }
-
-    function toB64Url(bytes: Uint8Array) {
-      const chunk = 0x8000;
-      let bin = "";
-      for (let i = 0; i < bytes.length; i += chunk) {
-        bin += String.fromCharCode.apply(null, Array.from(bytes.subarray(i, i + chunk)));
+    function b64u(u: Uint8Array) {
+      let s = "";
+      for (let i = 0; i < u.length; i += 0x8000) {
+        s += String.fromCharCode.apply(null, Array.from(u.subarray(i, i + 0x8000)));
       }
-      return btoa(bin).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
+      return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
     }
-
-    function downloadJson(text: string) {
-      const blob = new Blob([text], { type: "application/json" });
-      const url = URL.createObjectURL(blob);
+    function dl(txt: string) {
       const a = document.createElement("a");
-      a.href = url;
+      const u = URL.createObjectURL(new Blob([txt], { type: "application/json" }));
+      a.href = u;
       a.download = "costco-receipts.json";
       document.body.appendChild(a);
       a.click();
       a.remove();
       setTimeout(function () {
-        URL.revokeObjectURL(url);
+        URL.revokeObjectURL(u);
       }, 1000);
     }
 
-    function findKeyNames() {
-      const found: string[] = [];
-      for (let i = 0; i < localStorage.length; i++) {
-        const k = localStorage.key(i) || "";
-        if (/token|client/i.test(k)) found.push(k);
+    const isMobile = /Android|iPhone|iPad/i.test(navigator.userAgent);
+    let tab: Window | null = null;
+    if (!isMobile) {
+      try {
+        tab = window.open("", "_blank");
+        if (tab) {
+          tab.document.title = "Syncing Costco Receipts...";
+          tab.document.body.style.cssText =
+            "font:16px sans-serif;padding:32px;background:#0f172a;color:#f8fafc";
+          tab.document.body.textContent =
+            "Fetching your Costco receipts... Please keep the Costco tab open.";
+        }
+      } catch {
+        tab = null;
       }
-      return found;
     }
 
     try {
-      showBox("Costco Sync", "Starting sync...");
-      const idToken = localStorage.getItem("idToken");
-      const clientID = localStorage.getItem("clientID");
-      if (!idToken || !clientID) {
-        const missing: string[] = [];
-        if (!idToken) missing.push("idToken");
-        if (!clientID) missing.push("clientID");
-        const keys = findKeyNames();
-        showBox("Costco Sync - Not Signed In", [
-          "Missing localStorage keys: " + missing.join(", ") + ".",
-          "Make sure you are signed in on costco.com.",
-          "Matching key names found: " + (keys.length ? keys.join(", ") : "(none)"),
+      box("Costco Sync", "Starting sync...");
+      const tok = localStorage.getItem("idToken");
+      const cid = localStorage.getItem("clientID");
+      if (!tok || !cid) {
+        closeTab(tab);
+        const ks: string[] = [];
+        for (let i = 0; i < localStorage.length; i++) {
+          const k = localStorage.key(i) || "";
+          if (/token|client/i.test(k)) ks.push(k);
+        }
+        box("Costco Sync - Not Signed In", [
+          "Sign in on costco.com first.",
+          "Found keys: " + (ks.length ? ks.join(", ") : "(none)"),
         ]);
         return;
       }
 
-      const query =
-        "query receiptsWithCounts($startDate: String!, $endDate: String!, $documentType: String!, $documentSubType: String!) {" +
-        " receiptsWithCounts(startDate: $startDate, endDate: $endDate, documentType: $documentType, documentSubType: $documentSubType) {" +
-        " receipts {" +
-        " warehouseName warehouseShortName documentType transactionDateTime transactionDate" +
-        " warehouseNumber registerNumber transactionNumber transactionType transactionBarcode" +
-        " total subTotal taxes instantSavings totalItemCount" +
-        " warehouseAddress1 warehouseCity warehouseState warehousePostalCode" +
-        " itemArray { itemNumber itemDescription01 itemDescription02 itemIdentifier unit amount taxFlag }" +
-        " tenderArray { tenderTypeCode tenderDescription amountTender }" +
-        " couponArray { upcnumberCoupon }" +
-        " } } }";
+      const q =
+        "query receiptsWithCounts($startDate:String!,$endDate:String!,$documentType:String!,$documentSubType:String!){receiptsWithCounts(startDate:$startDate,endDate:$endDate,documentType:$documentType,documentSubType:$documentSubType){receipts{warehouseName warehouseShortName documentType transactionDateTime transactionDate warehouseNumber registerNumber transactionNumber transactionType transactionBarcode total subTotal taxes instantSavings totalItemCount warehouseAddress1 warehouseCity warehouseState warehousePostalCode itemArray{itemNumber itemDescription01 itemDescription02 itemIdentifier unit amount taxFlag} tenderArray{tenderTypeCode tenderDescription amountTender} couponArray{upcnumberCoupon}}}}";
 
-      const dayMs = 24 * 60 * 60 * 1000;
+      const day = 864e5;
       const now = new Date();
       const maxYears = 10;
       let emptyStreak = 0;
       const seen = new Set<string>();
-      const allReceipts: Array<Record<string, unknown>> = [];
+      const all: Array<Record<string, unknown>> = [];
 
       for (let y = 0; y < maxYears; y++) {
-        const end = new Date(now.getTime() - y * 365 * dayMs);
-        const start = new Date(now.getTime() - ((y + 1) * 365 - 1) * dayMs);
-        showBox(
+        const end = new Date(now.getTime() - y * 365 * day);
+        const start = new Date(now.getTime() - ((y + 1) * 365 - 1) * day);
+        box(
           "Costco Sync",
-          "Fetching " +
-            fmtDate(start) +
-            " to " +
-            fmtDate(end) +
-            " (" +
-            allReceipts.length +
-            " receipts so far)..."
+          "Fetching " + fmt(start) + " to " + fmt(end) + " (" + all.length + " so far)..."
         );
-
         const res = await fetch(
           "https://ecom-api.costco.com/ebusiness/order/v1/orders/graphql",
           {
             method: "POST",
             headers: {
               "Content-Type": "application/json",
-              "costco-x-authorization": "Bearer " + idToken,
-              "costco-x-wcs-clientid": clientID,
+              "costco-x-authorization": "Bearer " + tok,
+              "costco-x-wcs-clientid": cid,
               "client-identifier": "481b1aec-aa3b-454b-b81b-48187e28f205",
               "costco.env": "ecom",
               "costco.service": "restOrders",
             },
             body: JSON.stringify({
-              query: query,
+              query: q,
               variables: {
-                startDate: fmtDate(start),
-                endDate: fmtDate(end),
+                startDate: fmt(start),
+                endDate: fmt(end),
                 documentType: "all",
                 documentSubType: "all",
               },
             }),
           }
         );
-
-        if (!res.ok) {
-          throw new Error("HTTP " + res.status + " " + res.statusText);
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        const j = await res.json();
+        if (j.errors && j.errors.length) {
+          throw new Error(j.errors[0].message || "GraphQL error");
         }
-
-        const payload = await res.json();
-        if (payload.errors && payload.errors.length) {
-          throw new Error(
-            "GraphQL error: " +
-              payload.errors
-                .map(function (e: { message?: string }) {
-                  return e.message || JSON.stringify(e);
-                })
-                .join("; ")
-          );
-        }
-
-        const chunkReceipts =
-          payload &&
-          payload.data &&
-          payload.data.receiptsWithCounts &&
-          Array.isArray(payload.data.receiptsWithCounts.receipts)
-            ? payload.data.receiptsWithCounts.receipts
+        const list =
+          j &&
+          j.data &&
+          j.data.receiptsWithCounts &&
+          Array.isArray(j.data.receiptsWithCounts.receipts)
+            ? j.data.receiptsWithCounts.receipts
             : [];
-
-        for (let i = 0; i < chunkReceipts.length; i++) {
-          const rec = chunkReceipts[i];
-          const key = rec && rec.transactionBarcode ? String(rec.transactionBarcode) : "";
-          if (key && seen.has(key)) continue;
-          if (key) seen.add(key);
-          allReceipts.push(rec);
+        for (let i = 0; i < list.length; i++) {
+          const rec = list[i];
+          const k = rec && rec.transactionBarcode ? String(rec.transactionBarcode) : "";
+          if (k && seen.has(k)) continue;
+          if (k) seen.add(k);
+          all.push(rec);
         }
-
-        if (chunkReceipts.length === 0) {
-          emptyStreak++;
-        } else {
-          emptyStreak = 0;
-        }
-        if (emptyStreak >= 2) {
-          break;
-        }
+        emptyStreak = list.length ? 0 : emptyStreak + 1;
+        if (emptyStreak >= 2) break;
       }
 
-      const rawJson = JSON.stringify(allReceipts);
-      const fallbackActions = function (copyText: string) {
+      const raw = JSON.stringify(all);
+      const fb = function (cp: string) {
         return [
           {
-            label: "Download costco-receipts.json",
-            onClick: function () {
-              downloadJson(rawJson);
+            l: "Download JSON",
+            f: function () {
+              dl(raw);
             },
           },
           {
-            label: "Copy payload",
-            onClick: async function () {
+            l: "Copy payload",
+            f: async function () {
               try {
-                await navigator.clipboard.writeText(copyText);
-                showBox("Costco Sync", "Payload copied to clipboard.", fallbackActions(copyText));
+                await navigator.clipboard.writeText(cp);
+                box("Costco Sync", "Payload copied.", fb(cp));
               } catch (e) {
-                showBox(
+                box(
                   "Costco Sync",
-                  "Clipboard copy failed: " + (e instanceof Error ? e.message : String(e)),
-                  fallbackActions(copyText)
+                  "Copy failed: " + (e instanceof Error ? e.message : String(e)),
+                  fb(cp)
                 );
               }
             },
@@ -305,72 +270,75 @@ export function buildBookmarkletSource(targetUrl: string): string {
       };
 
       if (typeof CompressionStream === "undefined") {
-        showBox(
-          "Costco Sync - Compression Unavailable",
+        closeTab(tab);
+        box("Costco Sync", "Fetched " + all.length + " receipts. Download or Copy:", fb(raw));
+        return;
+      }
+
+      const gz = await new Response(
+        new Blob([raw]).stream().pipeThrough(new CompressionStream("gzip"))
+      ).arrayBuffer();
+      const enc = b64u(new Uint8Array(gz));
+
+      if (enc.length > MAX_LEN) {
+        closeTab(tab);
+        box(
+          "Costco Sync - Too Large",
           "Fetched " +
-            allReceipts.length +
-            " receipts. Use Download or Copy below.",
-          fallbackActions(rawJson)
+            all.length +
+            " receipts (" +
+            Math.round(enc.length / 1024) +
+            " KB). Use Download or Copy:",
+          fb(enc)
         );
         return;
       }
 
-      const gzStream = new Blob([rawJson])
-        .stream()
-        .pipeThrough(new CompressionStream("gzip"));
-      const gzBytes = new Uint8Array(await new Response(gzStream).arrayBuffer());
-      const encoded = toB64Url(gzBytes);
+      const full = DEST + "#import=" + enc;
+      const acts = [{ l: "Open Costco Explorer ->", h: full, p: true }, ...fb(enc)];
+      const kb = Math.round(enc.length / 1024);
 
-      if (encoded.length <= MAX_LEN) {
-        const fullUrl = DEST + "#import=" + encoded;
-        const openActions = [
-          {
-            label: "Open Costco Explorer ->",
-            href: fullUrl,
-            primary: true,
-          },
-          ...fallbackActions(encoded),
-        ];
-        const opened = window.open(fullUrl, "_blank");
-        if (opened) {
-          try {
-            opened.opener = null;
-          } catch {
-            // ignore cross-origin opener assignment restrictions
-          }
-          showBox(
-            "Costco Sync",
-            "Fetched " +
-              allReceipts.length +
-              " receipts (" +
-              Math.round(encoded.length / 1024) +
-              " KB). Opened in a new tab!",
-            openActions
-          );
-        } else {
-          showBox(
-            "Costco Sync",
-            "Fetched " +
-              allReceipts.length +
-              " receipts (" +
-              Math.round(encoded.length / 1024) +
-              " KB). Tap Open below (leaves costco.com open):",
-            openActions
-          );
+      if (tab && !tab.closed) {
+        tab.location.href = full;
+        try {
+          tab.focus();
+        } catch {
+          // ignore
         }
+        box(
+          "Costco Sync",
+          "Fetched " + all.length + " receipts (" + kb + " KB). Opened in new tab!",
+          acts
+        );
+        return;
+      }
+
+      const w = window.open(full, "_blank");
+      if (w) {
+        try {
+          w.opener = null;
+        } catch {
+          // ignore
+        }
+        box(
+          "Costco Sync",
+          "Fetched " + all.length + " receipts (" + kb + " KB). Opened in new tab!",
+          acts
+        );
       } else {
-        showBox(
-          "Costco Sync - Too Large for URL",
+        box(
+          "Costco Sync",
           "Fetched " +
-            allReceipts.length +
+            all.length +
             " receipts (" +
-            Math.round(encoded.length / 1024) +
-            " KB compressed). Use Download or Copy below.",
-          fallbackActions(encoded)
+            kb +
+            " KB). Tap Open below (leaves costco.com open):",
+          acts
         );
       }
     } catch (err) {
-      showBox("Costco Sync - Error", err instanceof Error ? err.message : String(err));
+      closeTab(tab);
+      box("Costco Sync - Error", err instanceof Error ? err.message : String(err));
     }
   };
 
@@ -386,5 +354,5 @@ export function buildBookmarkletSource(targetUrl: string): string {
 }
 
 export function buildBookmarkletUrl(targetUrl: string): string {
-  return "javascript:" + encodeURIComponent(buildBookmarkletSource(targetUrl));
+  return "javascript:" + encodeURI(buildBookmarkletSource(targetUrl)).replace(/#/g, "%23");
 }
